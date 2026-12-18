@@ -76,12 +76,28 @@ $('body').innerHTML=`<div class="card"><h2>➕ إضافة منتج</h2>
 <div class="card"><h2>منتجاتي (${products.length})</h2>${products.length?products.map(p=>`<div class="item"><b>${esc(p.emoji||'🛍️')} ${esc(p.name)}</b> <span class="mut">(${esc(p.cat)})</span><div class="price">${p.price} ج.م ${p.old>p.price?'<s class="mut">'+p.old+'</s>':''}</div><div class="mut">الكمية: ${p.stock} • ${esc(p.options||'')}</div>
 <div class="row" style="margin-top:8px"><input id="price-${p.id}" type="number" value="${p.price}" style="width:110px;margin:0"><button class="btn gray" onclick="changePrice('${p.id}')">غير السعر</button>
 <input id="old-${p.id}" type="number" value="${p.old||''}" placeholder="قبل الخصم" style="width:120px;margin:0"><button class="btn gray" onclick="changeDiscount('${p.id}')">اعمل خصم</button>
-<button class="btn red" onclick="delProduct('${p.id}')">احذف المنتج</button></div></div>`).join(''):'<p class="mut">لسه مفيش منتجات، ضيف أول منتج من فوق.</p>'}</div>`}
+<button class="btn" onclick="document.getElementById('edit-${p.id}').style.display=document.getElementById('edit-${p.id}').style.display==='none'?'block':'none'">✏️ تعديل كامل</button>
+<button class="btn red" onclick="delProduct('${p.id}')">احذف المنتج</button></div>
+<div id="edit-${p.id}" style="display:none;margin-top:14px;border-top:2px dashed #e8c877;padding-top:12px">
+${p.img?`<img src="${p.img}" style="width:100%;max-height:260px;object-fit:cover;border-radius:16px">`:''}
+<label>اسم المنتج</label><input id="eName-${p.id}" value="${esc(p.name)}">
+<div class="two"><div><label>القسم</label><select id="eCat-${p.id}">${cats.map(c=>`<option ${c.name===p.cat?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+<div><label>رمز المنتج</label><input id="eEmoji-${p.id}" value="${esc(p.emoji||'👕')}"></div></div>
+<div class="two"><div><label>السعر</label><input id="ePrice-${p.id}" type="number" value="${p.price}"></div>
+<div><label>السعر قبل الخصم</label><input id="eOld-${p.id}" type="number" value="${p.old||''}"></div></div>
+<div class="two"><div><label>الكمية</label><input id="eStock-${p.id}" type="number" value="${p.stock}"></div>
+<div><label>المقاسات / الألوان</label><input id="eOptions-${p.id}" value="${esc(p.options||'')}" placeholder="M,L,XL"></div></div>
+<label>الوصف</label><textarea id="eDesc-${p.id}" rows="2">${esc(p.description||'')}</textarea>
+<label>غير الصورة من موبايلك</label><input id="eFile-${p.id}" type="file" accept="image/*">
+<label>أو رابط صورة جديد</label><input id="eImg-${p.id}" placeholder="https://...">
+<button class="btn" style="width:100%" onclick="saveEdit('${p.id}')">💾 احفظ التعديل</button></div></div>`).join(''):'<p class="mut">لسه مفيش منتجات، ضيف أول منتج من فوق.</p>'}</div>`}
 async function addProduct(){let img=$('pImg').value.trim();const f=$('pFile').files[0];if(f)img=await new Promise(r=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const sc=Math.min(1,1400/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.92))};im.onerror=()=>r('');im.src=URL.createObjectURL(f)});
 const data={name:$('pName').value.trim(),cat:$('pCat').value,emoji:$('pEmoji').value.trim()||'🛍️',price:+$('pPrice').value,old:+$('pOld').value||0,stock:+$('pStock').value||0,options:$('pOptions').value.trim(),description:$('pDesc').value.trim(),img,color:'linear-gradient(135deg,#6d28d9,#db2777)'};
 if(!data.name||!(data.price>0))return toast('اكتب اسم المنتج والسعر');
 try{await api('/rest/v1/products',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(data)});toast('نزل المنتج على المتجر ✅');loadProducts()}catch(e){toast(e.message)}}
 async function patchProduct(id,data){await api('/rest/v1/products?id=eq.'+id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(data)});toast('اتعدل ✅');loadProducts()}
+async function saveEdit(id){const p=products.find(x=>x.id===id);let img=$('eImg-'+id).value.trim()||p.img||'';const f=$('eFile-'+id).files[0];if(f)img=await new Promise(r=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const sc=Math.min(1,1400/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.92))};im.onerror=()=>r(img);im.src=URL.createObjectURL(f)});
+await patchProduct(id,{name:$('eName-'+id).value.trim(),cat:$('eCat-'+id).value,emoji:$('eEmoji-'+id).value.trim(),price:+$('ePrice-'+id).value,old:+$('eOld-'+id).value||0,stock:+$('eStock-'+id).value||0,options:$('eOptions-'+id).value.trim(),description:$('eDesc-'+id).value.trim(),img})}
 function changePrice(id){patchProduct(id,{price:+$('price-'+id).value})}
 function changeDiscount(id){patchProduct(id,{old:+$('old-'+id).value||0})}
 async function delProduct(id){if(!confirm('تحذف المنتج ده؟'))return;await api('/rest/v1/products?id=eq.'+id,{method:'DELETE'});toast('اتحذف');loadProducts()}
