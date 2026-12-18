@@ -21,7 +21,15 @@ input,select,textarea{border:2px solid #d9b45b;font-size:17px;color:#160f05;back
 .btn.gray{background:#241708;color:#ffd75e}
 .mut{color:#5c4a2d}.item{border:2px solid #f0d48a;background:#fffdf5}
 img{image-rendering:auto}
-</style><style id="clearfont">body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}h1,h2,h3,b,button{font-weight:800;letter-spacing:.1px}input,select,textarea{font-weight:600}</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet"><style>body,input,select,textarea,button{font-family:Cairo,Tahoma,sans-serif!important}body{font-size:18px;font-weight:700}h1,h2,h3{font-weight:900}</style></head><body>
+</style><style id="clearfont">body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}h1,h2,h3,b,button{font-weight:800;letter-spacing:.1px}input,select,textarea{font-weight:600}</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet"><style>body,input,select,textarea,button{font-family:Cairo,Tahoma,sans-serif!important}body{font-size:18px;font-weight:700}h1,h2,h3{font-weight:900}</style><style id="pro">
+*{scrollbar-width:thin}body{background:linear-gradient(160deg,#fff9ec,#ffe9bf 40%,#efe4ff)}
+header{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px)}
+.card{border-radius:24px;border:1px solid #e8c877;box-shadow:0 20px 45px rgba(124,74,3,.16)}
+.btn{border-radius:14px;transition:.2s}.btn:active{transform:scale(.97)}
+.item{border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.06)}
+input,select,textarea{border-radius:14px}
+.tabs{gap:10px}.tab{border-radius:16px;padding:14px}
+</style></head><body>
 <header><b>👑 أدمن المتجر</b><div>انت بس اللي تعدل هنا</div></header>
 <main>
 <section class="card" id="loginBox"><h2>تسجيل دخول الأدمن</h2>
@@ -84,7 +92,8 @@ async function delCat(id){if(!confirm('تحذف القسم ده؟'))return;await
 async function loadOrders(){const orders=await api('/rest/v1/orders?select=*&order=created_at.desc');
 $('body').innerHTML=`<div class="card"><h2>الطلبات (${orders.length})</h2>${orders.length?orders.map(o=>`<div class="item"><b>${esc(o.code||'طلب')}</b> — ${esc(o.name)}<div>${esc(o.phone)} • ${esc(o.zone||'')} • ${esc(o.address||'')}</div><div>${(o.items||[]).map(x=>esc(x.name)+' × '+x.qty).join('، ')}</div><div class="price">${o.total} ج.م</div>${o.payment_proof?`<div><b>📸 اسكرين الدفع:</b><br><a href="${o.payment_proof}" target="_blank"><img src="${o.payment_proof}" style="max-width:220px;border-radius:12px;margin-top:6px"></a></div>`:o.pay==='فودافون كاش'?'<div class="mut">⚠️ فودافون كاش من غير اسكرين دفع</div>':''}<div class="mut">${esc(o.pay||'')} • الحالة: ${esc(o.status||'جديد')}</div>
 <div class="row"><select id="st-${o.id}" style="width:170px;margin:0">${['جديد','بيتجهز','خرج للتوصيل','تم التوصيل','ملغي'].map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select><button class="btn gray" onclick="setStatus('${o.id}')">غير الحالة</button>
-<a class="btn green" style="text-decoration:none" target="_blank" href="https://wa.me/${String(o.phone).replace(/\D/g,'').replace(/^0/,'20')}">واتساب الزبون</a></div></div>`).join(''):'<p class="mut">لسه مفيش طلبات.</p>'}</div>`}
+<a class="btn green" style="text-decoration:none" target="_blank" href="https://wa.me/${String(o.phone).replace(/\D/g,'').replace(/^0/,'20')}">واتساب الزبون</a><button class="btn red" onclick="deleteOrder('${o.id}')">🗑️ احذف الطلب</button></div></div>`).join(''):'<p class="mut">لسه مفيش طلبات.</p>'}</div>`}
+async function deleteOrder(id){if(!confirm('تحذف الطلب ده نهائيًا؟'))return;await api('/rest/v1/orders?id=eq.'+id,{method:'DELETE',headers:{Prefer:'return=minimal'}});toast('اتحذف الطلب ✅');loadOrders()}
 async function setStatus(id){await api('/rest/v1/orders?id=eq.'+id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:$('st-'+id).value})});toast('اتغيرت الحالة ✅')}
 async function loadSettings(){const s=(await api('/rest/v1/settings?select=*&id=eq.1'))[0]||{};
 $('body').innerHTML=`<div class="card"><h2>الأرقام والإعدادات</h2>
