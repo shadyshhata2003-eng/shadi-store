@@ -1,0 +1,95 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أدمن المتجر</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f7f1e5;color:#241a0d;line-height:1.6}
+header{background:#17110a;color:#f6d365;padding:16px;text-align:center}header b{font-size:24px}
+main{max-width:900px;margin:auto;padding:16px}.card{background:#fffdf8;border:1px solid #eadfc9;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 10px 26px #6e430514}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ddd0b8;border-radius:12px;font-family:inherit;margin:5px 0 12px;background:#fff}
+label{font-weight:800;font-size:14px}.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:900;cursor:pointer;font-family:inherit;background:linear-gradient(135deg,#e7c65a,#b8860b);color:#1d1507}
+.btn.gray{background:#eee5d2}.btn.red{background:#fee2e2;color:#b91c1c}.btn.green{background:#dcfce7;color:#166534}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tab{flex:1}.tab.on{background:#241a0d;color:#f6d365}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.item{border:1px solid #eadfc9;border-radius:14px;padding:13px;margin:10px 0;background:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mut{color:#7b6f61}.price{font-size:20px;font-weight:900;color:#8a5a12}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17110a;color:#fff;padding:12px 18px;border-radius:99px;display:none;z-index:9;font-weight:800}
+@media(max-width:640px){.two{grid-template-columns:1fr}}
+</style><link rel="manifest" href="/manifest-admin.json"><meta name="theme-color" content="#111827"><link rel="apple-touch-icon" href="/icon-192.png"></head><body>
+<header><b>👑 أدمن المتجر</b><div>انت بس اللي تعدل هنا</div></header>
+<main>
+<section class="card" id="loginBox"><h2>تسجيل دخول الأدمن</h2>
+<label>الإيميل</label><input id="email" type="email" placeholder="إيميلك">
+<label>كلمة السر</label><input id="pass" type="password" placeholder="كلمة سر الأدمن">
+<div class="row"><button class="btn" onclick="login()">دخول</button><button class="btn gray" id="installBtn" onclick="installApp()">📱 ثبت تطبيق الأدمن على التليفون</button><button class="btn gray" onclick="signup()">أول مرة؟ اعمل حساب أدمن</button></div>
+<p class="mut">اعمل حساب الأدمن بإيميلك انت بس، وبعدها ادخل بيه كل مرة.</p></section>
+
+<section id="adminBox" style="display:none">
+<div class="tabs">
+<button class="btn tab on" onclick="tab('products',this)">المنتجات</button>
+<button class="btn tab" onclick="tab('cats',this)">الأقسام</button>
+<button class="btn tab" onclick="tab('orders',this)">الطلبات</button>
+<button class="btn tab" onclick="tab('settings',this)">الأرقام والإعدادات</button>
+<button class="btn gray" onclick="logout()">خروج</button></div>
+<div id="body"></div></section>
+</main><div class="toast" id="toast"></div>
+<script>
+const SB_URL='https://kyxielfqidrcrxjjmbsi.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt5eGllbGZxaWRyY3J4amptYnNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MTc2NzYsImV4cCI6MjExMzE5MzY3Nn0.6VD2w3b2Ywc8E-pbtCybwWxCW_L7wSNOpURa96T9bbc';
+let token=localStorage.getItem('admin_token')||'', cats=[], products=[];
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
+async function api(path,opts={}){const r=await fetch(SB_URL+path,{...opts,headers:{apikey:SB_KEY,Authorization:'Bearer '+(token||SB_KEY),'Content-Type':'application/json',...(opts.headers||{})}});const txt=await r.text();let data;try{data=JSON.parse(txt)}catch{data=txt}if(!r.ok)throw new Error(data?.msg||data?.message||txt);return data}
+async function signup(){try{const d=await api('/auth/v1/signup',{method:'POST',body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value})});if(d.access_token){token=d.access_token;localStorage.setItem('admin_token',token);show()}else toast('اتعمل الحساب، أكد إيميلك لو جالك تأكيد وبعدين ادخل')}catch(e){toast(e.message)}}
+async function login(){try{const d=await api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value})});token=d.access_token;localStorage.setItem('admin_token',token);show()}catch(e){toast('الإيميل أو كلمة السر غلط، اتأكد وحاول تاني')}}
+function logout(){token='';localStorage.removeItem('admin_token');location.reload()}
+function show(){$('loginBox').style.display='none';$('adminBox').style.display='block';loadProducts()}
+function tab(name,btn){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));btn.classList.add('on');({products:loadProducts,cats:loadCats,orders:loadOrders,settings:loadSettings}[name])()}
+async function getCats(){cats=await api('/rest/v1/categories?select=*&order=created_at');return cats}
+async function loadProducts(){await getCats();products=await api('/rest/v1/products?select=*&order=created_at.desc');
+$('body').innerHTML=`<div class="card"><h2>➕ إضافة منتج</h2>
+<label>اسم المنتج</label><input id="pName" placeholder="مثال: تيشيرت أسود">
+<div class="two"><div><label>القسم</label><select id="pCat">${cats.map(c=>`<option>${esc(c.name)}</option>`).join('')}</select></div>
+<div><label>رمز المنتج</label><input id="pEmoji" value="👕"></div></div>
+<div class="two"><div><label>السعر</label><input id="pPrice" type="number" placeholder="50"></div>
+<div><label>السعر قبل الخصم (اختياري)</label><input id="pOld" type="number" placeholder="80"></div></div>
+<div class="two"><div><label>الكمية</label><input id="pStock" type="number" value="10"></div>
+<div><label>المقاسات / الألوان</label><input id="pOptions" placeholder="M,L,XL"></div></div>
+<label>وصف بسيط</label><textarea id="pDesc" rows="2"></textarea>
+<label>صورة من موبايلك</label><input id="pFile" type="file" accept="image/*">
+<label>أو رابط صورة</label><input id="pImg" placeholder="https://...">
+<button class="btn" style="width:100%" onclick="addProduct()">نزّل المنتج على المتجر ✅</button></div>
+<div class="card"><h2>منتجاتي (${products.length})</h2>${products.length?products.map(p=>`<div class="item"><b>${esc(p.emoji||'🛍️')} ${esc(p.name)}</b> <span class="mut">(${esc(p.cat)})</span><div class="price">${p.price} ج.م ${p.old>p.price?'<s class="mut">'+p.old+'</s>':''}</div><div class="mut">الكمية: ${p.stock} • ${esc(p.options||'')}</div>
+<div class="row" style="margin-top:8px"><input id="price-${p.id}" type="number" value="${p.price}" style="width:110px;margin:0"><button class="btn gray" onclick="changePrice('${p.id}')">غير السعر</button>
+<input id="old-${p.id}" type="number" value="${p.old||''}" placeholder="قبل الخصم" style="width:120px;margin:0"><button class="btn gray" onclick="changeDiscount('${p.id}')">اعمل خصم</button>
+<button class="btn red" onclick="delProduct('${p.id}')">احذف المنتج</button></div></div>`).join(''):'<p class="mut">لسه مفيش منتجات، ضيف أول منتج من فوق.</p>'}</div>`}
+async function addProduct(){let img=$('pImg').value.trim();const f=$('pFile').files[0];if(f)img=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
+const data={name:$('pName').value.trim(),cat:$('pCat').value,emoji:$('pEmoji').value.trim()||'🛍️',price:+$('pPrice').value,old:+$('pOld').value||0,stock:+$('pStock').value||0,options:$('pOptions').value.trim(),description:$('pDesc').value.trim(),img,color:'linear-gradient(135deg,#6d28d9,#db2777)'};
+if(!data.name||!(data.price>0))return toast('اكتب اسم المنتج والسعر');
+try{await api('/rest/v1/products',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(data)});toast('نزل المنتج على المتجر ✅');loadProducts()}catch(e){toast(e.message)}}
+async function patchProduct(id,data){await api('/rest/v1/products?id=eq.'+id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(data)});toast('اتعدل ✅');loadProducts()}
+function changePrice(id){patchProduct(id,{price:+$('price-'+id).value})}
+function changeDiscount(id){patchProduct(id,{old:+$('old-'+id).value||0})}
+async function delProduct(id){if(!confirm('تحذف المنتج ده؟'))return;await api('/rest/v1/products?id=eq.'+id,{method:'DELETE'});toast('اتحذف');loadProducts()}
+async function loadCats(){await getCats();$('body').innerHTML=`<div class="card"><h2>الأقسام</h2><label>اسم قسم جديد</label><input id="newCat" placeholder="مثال: ملابس بناتي"><button class="btn" onclick="addCat()">ضيف القسم</button>
+${cats.map(c=>`<div class="item row" style="justify-content:space-between"><b>${esc(c.name)}</b><button class="btn red" onclick="delCat('${c.id}')">احذف القسم</button></div>`).join('')}</div>`}
+async function addCat(){const name=$('newCat').value.trim();if(!name)return;await api('/rest/v1/categories',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({name})});toast('اتضاف القسم ✅');loadCats()}
+async function delCat(id){if(!confirm('تحذف القسم ده؟'))return;await api('/rest/v1/categories?id=eq.'+id,{method:'DELETE'});loadCats()}
+async function loadOrders(){const orders=await api('/rest/v1/orders?select=*&order=created_at.desc');
+$('body').innerHTML=`<div class="card"><h2>الطلبات (${orders.length})</h2>${orders.length?orders.map(o=>`<div class="item"><b>${esc(o.code||'طلب')}</b> — ${esc(o.name)}<div>${esc(o.phone)} • ${esc(o.zone||'')} • ${esc(o.address||'')}</div><div>${(o.items||[]).map(x=>esc(x.name)+' × '+x.qty).join('، ')}</div><div class="price">${o.total} ج.م</div>${o.payment_proof?`<div><b>📸 اسكرين الدفع:</b><br><a href="${o.payment_proof}" target="_blank"><img src="${o.payment_proof}" style="max-width:220px;border-radius:12px;margin-top:6px"></a></div>`:o.pay==='فودافون كاش'?'<div class="mut">⚠️ فودافون كاش من غير اسكرين دفع</div>':''}<div class="mut">${esc(o.pay||'')} • الحالة: ${esc(o.status||'جديد')}</div>
+<div class="row"><select id="st-${o.id}" style="width:170px;margin:0">${['جديد','بيتجهز','خرج للتوصيل','تم التوصيل','ملغي'].map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select><button class="btn gray" onclick="setStatus('${o.id}')">غير الحالة</button>
+<a class="btn green" style="text-decoration:none" target="_blank" href="https://wa.me/${String(o.phone).replace(/\D/g,'').replace(/^0/,'20')}">واتساب الزبون</a></div></div>`).join(''):'<p class="mut">لسه مفيش طلبات.</p>'}</div>`}
+async function setStatus(id){await api('/rest/v1/orders?id=eq.'+id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:$('st-'+id).value})});toast('اتغيرت الحالة ✅')}
+async function loadSettings(){const s=(await api('/rest/v1/settings?select=*&id=eq.1'))[0]||{};
+$('body').innerHTML=`<div class="card"><h2>الأرقام والإعدادات</h2>
+<label>اسم المتجر</label><input id="sName" value="${esc(s.store_name||'متجر شادي')}">
+<label>شريط الإعلانات اللي فوق</label><input id="sAnnounce" value="${esc(s.announcement||'')}" placeholder="مثال: خصم 10% بكود WELCOME10">
+<label>العنوان الكبير في واجهة المتجر</label><textarea id="sHero" rows="2">${esc(s.hero_title||'')}</textarea>
+<label>الكلام اللي تحت العنوان</label><textarea id="sHeroSub" rows="2">${esc(s.hero_sub||'')}</textarea>
+<label>لون وشكل المتجر</label><select id="sTheme">${[['gold','دهبي فاخر'],['purple','بنفسجي ووردي'],['blue','أزرق'],['green','أخضر'],['rose','وردي'],['black','أسود شيك']].map(x=>`<option value="${x[0]}" ${x[0]===(s.theme||'gold')?'selected':''}>${x[1]}</option>`).join('')}</select>
+<label>رقم الواتساب اللي الطلبات توصلك عليه</label><input id="sWhats" value="${esc(s.whatsapp||'')}" placeholder="2010xxxxxxxx">
+<label>رقم فودافون كاش</label><input id="sVoda" value="${esc(s.vodafone_cash||'')}" placeholder="010xxxxxxxx">
+<label>مناطق التوصيل ورسومها — كل منطقة في سطر: المنطقة|الرسوم</label><textarea id="sZones" rows="4">${esc(s.delivery_zones||'داخل المدينة|40\nالمناطق القريبة|60\nمحافظة أخرى|90')}</textarea>
+<label>التوصيل مجاني من مبلغ</label><input id="sFree" type="number" value="${s.free_over||0}">
+<button class="btn" style="width:100%" onclick="saveSettings()">احفظ الإعدادات ✅</button></div>`}
+async function saveSettings(){await api('/rest/v1/settings?id=eq.1',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({store_name:$('sName').value.trim(),whatsapp:$('sWhats').value.trim(),vodafone_cash:$('sVoda').value.trim(),delivery_zones:$('sZones').value.trim(),free_over:+$('sFree').value||0,announcement:$('sAnnounce').value.trim(),hero_title:$('sHero').value.trim(),hero_sub:$('sHeroSub').value.trim(),theme:$('sTheme').value})});toast('اتحفظت الإعدادات ✅')}
+if(token)show();
+let deferredInstall=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
+async function installApp(){if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null}else toast('من متصفح كروم دوس ⋮ وبعدين «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»')}
+</script></body></html>
