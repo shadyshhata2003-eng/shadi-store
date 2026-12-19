@@ -144,7 +144,13 @@ h1,h2{letter-spacing:.3px}
   <div class="cats" id="cats"></div>
   <div class="sec-title"><h2 id="catTitle">كل المنتجات</h2><span class="mut" id="prodCount"></span></div>
   <div class="grid" id="products"></div>
-  <div class="features">
+  <section class="card" style="margin-top:26px;padding:18px"><h2>📦 تابع طلبك</h2>
+<p class="mut">اكتب كود الطلب ورقم موبايلك وهتعرف طلبك وصل لفين.</p>
+<input id="trackCode" placeholder="كود الطلب مثال ORD-123456">
+<input id="trackPhone" placeholder="رقم الموبايل">
+<button class="btn" style="width:100%" onclick="trackOrder()">تابع الطلب</button>
+<div id="trackResult" style="margin-top:12px"></div></section>
+<div class="features">
    <div class="feature"><b>🚚 خدمة التوصيل</b><span>بنوصل طلبك لحد باب البيت، ورسوم التوصيل بتظهر قبل تأكيد الطلب.</span></div>
    <div class="feature"><b>💵 الدفع عند الاستلام</b><span>ادفع كاش لما تستلم، أو اختار التحويل لو متاح عند تأكيد الطلب.</span></div>
    <div class="feature"><b>📱 تأكيد سريع</b><span>بعد الحجز تقدر تبعت الطلب واتساب عشان نأكده معاك بسرعة.</span></div>
@@ -417,6 +423,9 @@ function exportBackup(){const a=document.createElement('a');a.href=URL.createObj
 function importBackup(input){const f=input.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const data=JSON.parse(r.result);if(!Array.isArray(data.products)||!Array.isArray(data.orders))throw 0;db=data;saveDB();applySettings();renderProducts();showAdmin();toast('اتستعادت النسخة ✅')}catch(e){toast('ملف النسخة مش صحيح')}};r.readAsText(f)}
 function resetDemo(){if(!confirm('هترجع المنتجات التجريبية وتمسح المنتجات والطلبات الحالية؟'))return;localStorage.removeItem('shadi_store_db');localStorage.removeItem('shadi_store_cart');location.reload()}
 applySettings();renderCats();renderProducts();updateCartCount();loadRemote();
+async function trackOrder(){const code=$('trackCode').value.trim(),phone=$('trackPhone').value.trim();if(!code||!phone)return toast('اكتب كود الطلب ورقم الموبايل');
+try{const r=await fetch(SB_URL+'/rest/v1/rpc/track_order',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_code:code,p_phone:phone})});const d=await r.json();const o=d&&d[0];
+$('trackResult').innerHTML=o?`<div class="item"><b>حالة طلبك: ${esc(o.status||'جديد')}</b><div>${(o.items||[]).map(x=>esc(x.name)+' × '+x.qty).join('، ')}</div><div class="price">الإجمالي: ${o.total} ج.م</div></div>`:'<p style="color:#e11d48;font-weight:800">مش لاقي طلب بالبيانات دي، اتأكد من الكود ورقم الموبايل.</p>'}catch(e){toast('حصلت مشكلة، حاول تاني')}}
 </script>
 </body>
 </html><style>body{background:#fff!important}</style>
