@@ -78,7 +78,7 @@ async function api(path,opts={}){const r=await fetch(SB_URL+path,{...opts,header
 async function signup(){try{const d=await api('/auth/v1/signup',{method:'POST',body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value})});if(d.access_token){token=d.access_token;localStorage.setItem('admin_token',token);show()}else toast('اتعمل الحساب، أكد إيميلك لو جالك تأكيد وبعدين ادخل')}catch(e){toast(e.message)}}
 async function login(){try{const d=await api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value})});token=d.access_token;localStorage.setItem('admin_token',token);show()}catch(e){toast('الإيميل أو كلمة السر غلط، اتأكد وحاول تاني')}}
 function logout(){token='';localStorage.removeItem('admin_token');location.reload()}
-function show(){$('loginBox').style.display='none';$('adminBox').style.display='block';$('bottomNav').style.display='flex';loadHome();setTimeout(checkOrders,500)}
+function show(){$('loginBox').style.display='none';$('adminBox').style.display='block';if($('bottomNav'))$('bottomNav').style.display='flex';loadHome();setTimeout(checkOrders,500)}
 function tab(name,btn){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));btn.classList.add('on');({home:loadHome,products:loadProducts,cats:loadCats,orders:loadOrders,reviews:loadReviews,settings:loadSettings}[name])()}
 async function getCats(){cats=await api('/rest/v1/categories?select=*&order=created_at');return cats}
 async function loadHome(){let pr=[],or=[],rv=[];try{[pr,or,rv]=await Promise.all([api('/rest/v1/products?select=id,stock'),api('/rest/v1/orders?select=id,total,status'),api('/rest/v1/reviews?select=id,stars')])}catch(e){}
@@ -183,7 +183,7 @@ let lastOrderCount=null;
 async function checkOrders(){if(!token)return;try{const o=await api('/rest/v1/orders?select=id,status&order=created_at.desc');const nw=o.filter(x=>(x.status||'جديد')==='جديد').length;const b=document.getElementById('orderBadge');if(b)b.textContent=nw?nw:'';
 if(lastOrderCount!==null&&o.length>lastOrderCount){const msg='طلب جديد وصل للمتجر 🛒';toast(msg);if(navigator.vibrate)navigator.vibrate([200,100,200]);if('Notification' in window&&Notification.permission==='granted')new Notification('Élan Fashion',{body:msg})}
 lastOrderCount=o.length}catch(e){}}
-setInterval(checkOrders,20000);
+if(token){document.getElementById('bottomNav').style.display='flex'}setInterval(checkOrders,20000);
 document.addEventListener('click',()=>{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();checkOrders()},{once:true});
 </script></body></html>
 <style>body{background:#fff!important}</style>
