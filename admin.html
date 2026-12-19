@@ -49,7 +49,7 @@ body{background:linear-gradient(180deg,#eef4fc,#fff 45%,#fff8e7)}
 .chip{box-shadow:0 6px 16px #7a9cc62e}
 h1,h2{letter-spacing:.3px}
 </style></head><body>
-<header><b>👑 أدمن المتجر</b><div>انت بس اللي تعدل هنا</div></header>
+
 <main>
 <section class="card" id="loginBox"><h2>تسجيل دخول الأدمن</h2>
 <label>الإيميل</label><input id="email" type="email" placeholder="إيميلك">
@@ -58,14 +58,14 @@ h1,h2{letter-spacing:.3px}
 <p class="mut">اعمل حساب الأدمن بإيميلك انت بس، وبعدها ادخل بيه كل مرة.</p></section>
 
 <section id="adminBox" style="display:none">
-<div class="tabs">
+<div class="tabs" style="display:none">
 <button class="btn tab on" onclick="tab('home',this)">🏠 حسابي</button>
 <button class="btn tab" onclick="tab('products',this)">📦 المنتجات</button>
 <button class="btn tab" onclick="tab('cats',this)">الأقسام</button>
 <button class="btn tab" onclick="tab('orders',this)">الطلبات</button>
 <button class="btn tab" onclick="tab('reviews',this)">⭐ التقييمات</button>
 <button class="btn tab" onclick="tab('settings',this)">⚙️ الإعدادات والدفع</button>
-<button class="btn gray" onclick="logout()">خروج</button></div>
+</div>
 <div id="body"></div></section>
 </main><div class="toast" id="toast"></div>
 <script>
@@ -78,7 +78,7 @@ async function api(path,opts={}){const r=await fetch(SB_URL+path,{...opts,header
 async function signup(){try{const d=await api('/auth/v1/signup',{method:'POST',body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value})});if(d.access_token){token=d.access_token;localStorage.setItem('admin_token',token);show()}else toast('اتعمل الحساب، أكد إيميلك لو جالك تأكيد وبعدين ادخل')}catch(e){toast(e.message)}}
 async function login(){try{const d=await api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value})});token=d.access_token;localStorage.setItem('admin_token',token);show()}catch(e){toast('الإيميل أو كلمة السر غلط، اتأكد وحاول تاني')}}
 function logout(){token='';localStorage.removeItem('admin_token');location.reload()}
-function show(){$('loginBox').style.display='none';$('adminBox').style.display='block';loadHome()}
+function show(){$('loginBox').style.display='none';$('adminBox').style.display='block';$('bottomNav').style.display='flex';loadHome()}
 function tab(name,btn){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));btn.classList.add('on');({home:loadHome,products:loadProducts,cats:loadCats,orders:loadOrders,reviews:loadReviews,settings:loadSettings}[name])()}
 async function getCats(){cats=await api('/rest/v1/categories?select=*&order=created_at');return cats}
 async function loadHome(){let pr=[],or=[],rv=[];try{[pr,or,rv]=await Promise.all([api('/rest/v1/products?select=id,stock'),api('/rest/v1/orders?select=id,total,status'),api('/rest/v1/reviews?select=id,stars')])}catch(e){}
@@ -99,13 +99,9 @@ ${row('⚠️','منتجات قربت تخلص ('+pr.filter(x=>x.stock<=5).lengt
 ${row('🛍️','صفحة الزباين',"window.open('https://is.gd/elanshop','_blank')")}
 <div style="background:#f6f6f6;color:#888;text-align:right;padding:10px 6px;margin:14px -18px 0">الإعدادات</div>
 ${row('💳','إعدادات الدفع',"tab('settings',document.querySelectorAll('.tab')[5])")}
+${row('🚪','تسجيل الخروج','logout()')}
 </div>
-<nav style="position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #eee;display:flex;justify-content:space-around;padding:10px 4px calc(10px + env(safe-area-inset-bottom));z-index:50;text-align:center;font-size:14px">
-<span onclick="tab('home',document.querySelectorAll('.tab')[0])" style="color:#d9a400;cursor:pointer">👤<br>الحساب</span>
-<span onclick="tab('reviews',document.querySelectorAll('.tab')[4])" style="cursor:pointer">⭐<br>التقييمات</span>
-<span onclick="tab('orders',document.querySelectorAll('.tab')[3])" style="cursor:pointer">🛒<br>الطلبات</span>
-<span onclick="tab('cats',document.querySelectorAll('.tab')[2])" style="cursor:pointer">▦<br>الفئات</span>
-<span onclick="tab('products',document.querySelectorAll('.tab')[1])" style="cursor:pointer">🏠<br>الرئيسية</span></nav>`}
+`}
 async function loadReviews(){let rv=[];try{rv=await api('/rest/v1/reviews?select=*,products(name)&order=created_at.desc')}catch(e){}
 $('body').innerHTML=`<div class="card"><h2>⭐ التقييمات والمراجعات (${rv.length})</h2>${rv.length?rv.map(r=>`<div class="item"><b>${esc(r.name||'زبون')}</b> <span style="color:#d9a400">${'★'.repeat(r.stars)}</span><div class="mut">${esc(r.products?.name||'منتج')}</div><div>${esc(r.comment||'')}</div><button class="btn red" onclick="delReview('${r.id}')">احذف التعليق</button></div>`).join(''):'<p class="mut">لسه مفيش تقييمات من الزباين.</p>'}</div>`}
 async function delReview(id){if(!confirm('تحذف التعليق ده؟'))return;await api('/rest/v1/reviews?id=eq.'+id,{method:'DELETE'});loadReviews()}
@@ -177,4 +173,9 @@ async function saveSettings(){await api('/rest/v1/settings?id=eq.1',{method:'PAT
 if(token)show();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');let deferredInstall=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
 async function installApp(){if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null}else toast('من متصفح كروم دوس ⋮ وبعدين «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»')}
-</script></body></html>
+</script><nav id="bottomNav" style="display:none;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #eee;justify-content:space-around;padding:10px 4px calc(10px + env(safe-area-inset-bottom));z-index:50;text-align:center;font-size:14px">
+<span onclick="tab('home',document.querySelectorAll('.tab')[0])" style="cursor:pointer">👤<br>الحساب</span>
+<span onclick="tab('reviews',document.querySelectorAll('.tab')[4])" style="cursor:pointer">⭐<br>التقييمات</span>
+<span onclick="tab('orders',document.querySelectorAll('.tab')[3])" style="cursor:pointer">🛒<br>الطلبات</span>
+<span onclick="tab('cats',document.querySelectorAll('.tab')[2])" style="cursor:pointer">▦<br>الفئات</span>
+<span onclick="tab('products',document.querySelectorAll('.tab')[1])" style="cursor:pointer">🏠<br>الرئيسية</span></nav></body></html>
