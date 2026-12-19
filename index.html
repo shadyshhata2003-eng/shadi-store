@@ -128,22 +128,18 @@ body{background:linear-gradient(180deg,#eef4fc,#fff 45%,#fff8e7)}
 .btn{border-radius:14px;letter-spacing:.2px}
 .chip{box-shadow:0 6px 16px #7a9cc62e}
 h1,h2{letter-spacing:.3px}
-</style></head>
+</style><style id="cleanTop">.search{border-radius:999px;background:#f1f1f2;border:0;padding:16px 22px;font-size:18px;width:100%}.toolbar{margin-top:14px}</style></head>
 <body>
-<div class="topbar" id="announce">✨ توصيل مجاني للطلبات الكبيرة • كود خصم تجريبي: WELCOME10 • دفع عند الاستلام ✨</div><header><div class="top">
+<div id="announce" style="display:none"></div><header><div class="top">
  <div class="logo"><div class="mark">🛍️</div><div><b id="storeName">متجر شادي</b><small>ملابس وإكسسوارات • توصيل لحد الباب</small></div></div>
  <div class="actions"><button class="btn" onclick="openCart()">🛒 السلة (<span id="cartCount">0</span>)</button></div>
 </div></header>
 
-<section class="hero"><div class="hero-in">
- <div><h1 id="heroTitle">شياكتك تبدأ من هنا<br><span>ملابس وإكسسوارات</span></h1><p id="heroSub">اختار من أحدث المنتجات، ضيف اللي يعجبك للسلة، واحجز طلبك في دقيقة. عندنا توصيل ودفع عند الاستلام.</p>
- <div class="badges"><span class="badge">🚚 توصيل سريع</span><span class="badge">💵 دفع عند الاستلام</span><span class="badge">✨ منتجات جديدة</span><span class="badge">↩️ استبدال حسب الحالة</span></div></div>
- <div class="hero-card"><h3>اطلب بسهولة</h3><div><span>1. اختار المنتج</span><b>🛍️</b></div><div><span>2. ضيفه للسلة</span><b>🛒</b></div><div><span>3. اكتب بياناتك</span><b>📝</b></div><div><span>4. استلم وادفع</span><b>🚚</b></div></div>
-</div></section>
+
 
 <main>
  <div id="shopView">
-  <div class="toolbar"><input class="search" id="search" placeholder="ابحث عن منتج..." oninput="renderProducts()">
+  <div class="toolbar"><input class="search" id="search" placeholder="🔍 البحث في المتجر" oninput="renderProducts()">
   <select class="sel" id="sort" onchange="renderProducts()"><option value="new">الأحدث</option><option value="low">السعر: من الأقل</option><option value="high">السعر: من الأعلى</option><option value="name">الاسم</option></select></div>
   <div class="cats" id="cats"></div>
   <div class="sec-title"><h2 id="catTitle">كل المنتجات</h2><span class="mut" id="prodCount"></span></div>
@@ -203,7 +199,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 let CATS=['الكل','ملابس رجالي','ملابس حريمي','ملابس أطفال','إكسسوارات','أحذية وشنط','عروض'];
 const SB_URL='https://kyxielfqidrcrxjjmbsi.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt5eGllbGZxaWRyY3J4amptYnNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MTc2NzYsImV4cCI6MjExMzE5MzY3Nn0.6VD2w3b2Ywc8E-pbtCybwWxCW_L7wSNOpURa96T9bbc';
 async function sb(path,opts={}){const r=await fetch(SB_URL+'/rest/v1/'+path,{...opts,headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',...(opts.headers||{})}});if(!r.ok)throw new Error(await r.text());return r.status===204?null:r.json()}
-async function loadRemote(){try{const [cats,prods,sets]=await Promise.all([sb('categories?select=name&order=created_at'),sb('products?select=*&order=created_at.desc'),sb('settings?select=*&id=eq.1')]);if(cats.length)CATS=['الكل',...cats.map(x=>x.name)];db.products=prods.map(p=>({...p,desc:p.description||'',created:new Date(p.created_at).getTime()}));if(sets[0]){db.settings.store=sets[0].store_name||db.settings.store;db.settings.whatsapp=sets[0].whatsapp||'';db.settings.vodafone=sets[0].vodafone_cash||'';if(sets[0].delivery_zones)db.settings.zones=sets[0].delivery_zones;db.settings.freeOver=+sets[0].free_over||0;if(sets[0].announcement)$('announce').textContent=sets[0].announcement;if(sets[0].hero_title)$('heroTitle').innerHTML=esc(sets[0].hero_title).replace(/\n/g,'<br>');if(sets[0].hero_sub)$('heroSub').textContent=sets[0].hero_sub;if(sets[0].theme)document.documentElement.dataset.storeTheme=sets[0].theme}applySettings();renderCats();renderProducts()}catch(e){console.warn(e)}}
+async function loadRemote(){try{const [cats,prods,sets]=await Promise.all([sb('categories?select=name&order=created_at'),sb('products?select=*&order=created_at.desc'),sb('settings?select=*&id=eq.1')]);if(cats.length)CATS=['الكل',...cats.map(x=>x.name)];db.products=prods.map(p=>({...p,desc:p.description||'',created:new Date(p.created_at).getTime()}));if(sets[0]){db.settings.store=sets[0].store_name||db.settings.store;db.settings.whatsapp=sets[0].whatsapp||'';db.settings.vodafone=sets[0].vodafone_cash||'';if(sets[0].delivery_zones)db.settings.zones=sets[0].delivery_zones;db.settings.freeOver=+sets[0].free_over||0;if(sets[0].announcement)$('announce').textContent=sets[0].announcement;if(sets[0].hero_title&&$('heroTitle'))$('heroTitle').innerHTML=esc(sets[0].hero_title).replace(/\n/g,'<br>');if(sets[0].hero_sub&&$('heroSub'))$('heroSub').textContent=sets[0].hero_sub;if(sets[0].theme)document.documentElement.dataset.storeTheme=sets[0].theme}applySettings();renderCats();renderProducts()}catch(e){console.warn(e)}}
 let cat='الكل', wishlist=JSON.parse(localStorage.getItem('shadi_store_wishlist')||'[]'), coupon=0, selZone=localStorage.getItem('shadi_zone')||'', selPay=localStorage.getItem('shadi_pay')||'الدفع عند الاستلام', cart=JSON.parse(localStorage.getItem('shadi_store_cart')||'[]');
 const seedProducts=[
 {id:uid()+'1',name:'تيشيرت قطن أساسي',cat:'ملابس رجالي',price:349,old:450,stock:25,emoji:'👕',color:'linear-gradient(135deg,#2563eb,#7c3aed)',desc:'قطن مريح مناسب للبس اليومي، متوفر بعدة ألوان ومقاسات.',options:'M,L,XL,XXL',img:'',created:Date.now()-1000},
