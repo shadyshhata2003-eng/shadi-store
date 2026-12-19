@@ -299,8 +299,24 @@ function orderText(o){return `طلب جديد من ${db.settings.store}\nرقم 
 
 function toggleWish(id){wishlist=wishlist.includes(id)?wishlist.filter(x=>x!==id):[...wishlist,id];localStorage.setItem('shadi_store_wishlist',JSON.stringify(wishlist));renderProducts();toast(wishlist.includes(id)?'اتضاف للمفضلة ❤️':'اتشال من المفضلة')}
 function applyCoupon(){const code=$('couponCode').value.trim().toUpperCase();coupon=code==='WELCOME10'?.10:code==='VIP15'?.15:0;renderTotals();toast(coupon?'اتطبق الخصم ✅':'كود الخصم مش صحيح')}
-function quickView(id){const p=db.products.find(x=>x.id===id);if(!p)return;openModal(`<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px" class="quick-grid"><div>${productPic(p)}</div><div><h2>${esc(p.name)}</h2><p class="mut">${esc(p.desc)}</p><p><b>القسم:</b> ${esc(p.cat)}</p><p><b>المقاسات/الألوان:</b> ${esc(p.options||'—')}</p><p><b>المتوفر:</b> ${p.stock}</p><div class="price"><b>${money(p.price)}</b>${p.old>p.price?`<s>${money(p.old)}</s>`:''}</div><button class="btn" style="width:100%;margin-top:14px" onclick="closeModal();addCart('${p.id}')">ضيف للسلة 🛒</button><button class="btn gray" style="width:100%;margin-top:8px" onclick="closeModal()">إغلاق</button></div></div>`)}
-function exportOrders(){const rows=[['رقم الطلب','الاسم','الموبايل','العنوان','المنطقة','الإجمالي','الحالة'],...db.orders.map(o=>[o.id,o.name,o.phone,o.address,o.zone,o.total,o.status])];const csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='orders.csv';a.click()}
+async function quickView(id){const p=db.products.find(x=>x.id===id);if(!p)return;const imgs=(p.images&&p.images.length?p.images:(p.img?[p.img]:[]));
+openModal(`<div><div id="galMain">${imgs.length?`<img src="${esc(imgs[0])}" style="width:100%;max-height:420px;object-fit:cover;border-radius:16px">`:productPic(p)}</div>
+<div style="display:flex;gap:8px;margin:10px 0;overflow:auto">${imgs.map(s=>`<img src="${esc(s)}" onclick="document.querySelector('#galMain img').src=this.src" style="width:74px;height:74px;object-fit:cover;border-radius:12px;border:2px solid #d9b45b;cursor:pointer">`).join('')}</div>
+<h2>${esc(p.name)}</h2><div class="price"><b>${money(p.price)}</b> ${p.old>p.price?`<s>${money(p.old)}</s> <span style="color:#c0392b">-${Math.round((1-p.price/p.old)*100)}%</span>`:''}</div>
+<p class="mut">${p.stock>0&&p.stock<=5?'⚠️ باقي عدد قليل: '+p.stock:'المتوفر: '+p.stock}</p>
+<p><b>القسم:</b> ${esc(p.cat)} • <b>المقاسات/الألوان:</b> ${esc(p.options||'—')}</p>
+<h3>تفاصيل المنتج</h3><p style="white-space:pre-wrap">${esc(p.desc||'')}</p>
+<button class="btn" style="width:100%;margin-top:10px" onclick="closeModal();addCart('${p.id}')">الإضافة إلى عربة التسوق 🛒</button>
+<h3 style="margin-top:22px">⭐ تقييمات وتعليقات الزباين</h3><div id="reviewsBox">جاري التحميل...</div>
+<label>اسمك</label><input id="rvName" placeholder="اسمك">
+<label>تقييمك</label><select id="rvStars"><option value="5">★★★★★ ممتاز</option><option value="4">★★★★ كويس</option><option value="3">★★★ متوسط</option><option value="2">★★ ضعيف</option><option value="1">★ سيئ</option></select>
+<label>تعليقك</label><textarea id="rvText" rows="2" placeholder="اكتب رأيك في المنتج"></textarea>
+<button class="btn" style="width:100%" onclick="addReview('${p.id}')">انشر التعليق والتقييم</button>
+<button class="btn gray" style="width:100%;margin-top:8px" onclick="closeModal()">إغلاق</button></div>`);
+try{const rvs=await sb('reviews?select=*&product_id=eq.'+id+'&order=created_at.desc');const avg=rvs.length?(rvs.reduce((a,x)=>a+x.stars,0)/rvs.length).toFixed(1):0;
+$('reviewsBox').innerHTML=rvs.length?`<p><b>${'★'.repeat(Math.round(avg))} ${avg} (${rvs.length} تقييم)</b></p>`+rvs.map(r=>`<div style="border-top:1px solid #eee;padding:10px 0"><b>${esc(r.name||'زبون')}</b> <span style="color:#d9a400">${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</span><div>${esc(r.comment||'')}</div></div>`).join(''):'<p class="mut">لسه مفيش تقييمات، كن أول واحد يقيّم.</p>'}catch(e){$('reviewsBox').innerHTML='<p class="mut">التقييمات هتظهر بعد تفعيلها.</p>'}}
+async function addReview(id){const name=$('rvName').value.trim()||'زبون';const comment=$('rvText').value.trim();const stars=+$('rvStars').value;if(!comment)return toast('اكتب تعليقك الأول');
+try{await fetch(SB_URL+'/rest/v1/reviews',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({product_id:id,name,stars,comment})});toast('اتنشر تقييمك ✅');quickView(id)}catch(e){toast('حصلت مشكلة، حاول تاني')}}
 function openModal(html){$('modalBox').innerHTML=html;$('modal').classList.add('open')}
 function closeModal(){$('modal').classList.remove('open')}
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});

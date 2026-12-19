@@ -80,7 +80,7 @@ $('body').innerHTML=`<div class="card"><h2>➕ إضافة منتج</h2>
 <div class="two"><div><label>الكمية</label><input id="pStock" type="number" value="10"></div>
 <div><label>المقاسات / الألوان</label><input id="pOptions" placeholder="M,L,XL"></div></div>
 <label>وصف بسيط</label><textarea id="pDesc" rows="2"></textarea>
-<label>صورة من موبايلك</label><input id="pFile" type="file" accept="image/*">
+<label>صور المنتج من موبايلك (تقدر تختار كذا صورة)</label><input id="pFile" type="file" accept="image/*" multiple>
 <label>أو رابط صورة</label><input id="pImg" placeholder="https://...">
 <button class="btn" style="width:100%" onclick="addProduct()">نزّل المنتج على المتجر ✅</button></div>
 <div class="card"><h2>منتجاتي (${products.length})</h2>${products.length?products.map(p=>`<div class="item"><b>${esc(p.emoji||'🛍️')} ${esc(p.name)}</b> <span class="mut">(${esc(p.cat)})</span><div class="price">${p.price} ج.م ${p.old>p.price?'<s class="mut">'+p.old+'</s>':''}</div><div class="mut">الكمية: ${p.stock} • ${esc(p.options||'')}</div>
@@ -98,16 +98,17 @@ ${p.img?`<img src="${p.img}" style="width:100%;max-height:260px;object-fit:cover
 <div class="two"><div><label>الكمية</label><input id="eStock-${p.id}" type="number" value="${p.stock}"></div>
 <div><label>المقاسات / الألوان</label><input id="eOptions-${p.id}" value="${esc(p.options||'')}" placeholder="M,L,XL"></div></div>
 <label>الوصف</label><textarea id="eDesc-${p.id}" rows="2">${esc(p.description||'')}</textarea>
-<label>غير الصورة من موبايلك</label><input id="eFile-${p.id}" type="file" accept="image/*">
+<label>غير صور المنتج من موبايلك (كذا صورة)</label><input id="eFile-${p.id}" type="file" accept="image/*" multiple>
 <label>أو رابط صورة جديد</label><input id="eImg-${p.id}" placeholder="https://...">
 <button class="btn" style="width:100%" onclick="saveEdit('${p.id}')">💾 احفظ التعديل</button></div></div>`).join(''):'<p class="mut">لسه مفيش منتجات، ضيف أول منتج من فوق.</p>'}</div>`}
-async function addProduct(){let img=$('pImg').value.trim();const f=$('pFile').files[0];if(f)img=await new Promise(r=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const sc=Math.min(1,1400/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.92))};im.onerror=()=>r('');im.src=URL.createObjectURL(f)});
-const data={name:$('pName').value.trim(),cat:$('pCat').value,emoji:$('pEmoji').value.trim()||'🛍️',price:+$('pPrice').value,old:+$('pOld').value||0,stock:+$('pStock').value||0,options:$('pOptions').value.trim(),description:$('pDesc').value.trim(),img,color:'linear-gradient(135deg,#6d28d9,#db2777)'};
+async function readImgs(files){const out=[];for(const f of files){out.push(await new Promise(r=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const sc=Math.min(1,1400/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.92))};im.onerror=()=>r('');im.src=URL.createObjectURL(f)}))}return out.filter(Boolean)}
+async function addProduct(){let images=await readImgs($('pFile').files);let img=images[0]||$('pImg').value.trim();if(!images.length&&img)images=[img];
+const data={name:$('pName').value.trim(),cat:$('pCat').value,emoji:$('pEmoji').value.trim()||'🛍️',price:+$('pPrice').value,old:+$('pOld').value||0,stock:+$('pStock').value||0,options:$('pOptions').value.trim(),description:$('pDesc').value.trim(),img,images,color:'linear-gradient(135deg,#6d28d9,#db2777)'};
 if(!data.name||!(data.price>0))return toast('اكتب اسم المنتج والسعر');
 try{await api('/rest/v1/products',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(data)});toast('نزل المنتج على المتجر ✅');loadProducts()}catch(e){toast(e.message)}}
 async function patchProduct(id,data){await api('/rest/v1/products?id=eq.'+id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(data)});toast('اتعدل ✅');loadProducts()}
-async function saveEdit(id){const p=products.find(x=>x.id===id);let img=$('eImg-'+id).value.trim()||p.img||'';const f=$('eFile-'+id).files[0];if(f)img=await new Promise(r=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const sc=Math.min(1,1400/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.92))};im.onerror=()=>r(img);im.src=URL.createObjectURL(f)});
-await patchProduct(id,{name:$('eName-'+id).value.trim(),cat:$('eCat-'+id).value,emoji:$('eEmoji-'+id).value.trim(),price:+$('ePrice-'+id).value,old:+$('eOld-'+id).value||0,stock:+$('eStock-'+id).value||0,options:$('eOptions-'+id).value.trim(),description:$('eDesc-'+id).value.trim(),img})}
+async function saveEdit(id){const p=products.find(x=>x.id===id);let images=await readImgs($('eFile-'+id).files);let img=images[0]||$('eImg-'+id).value.trim()||p.img||'';if(!images.length)images=p.images&&p.images.length?p.images:(img?[img]:[]);
+await patchProduct(id,{name:$('eName-'+id).value.trim(),cat:$('eCat-'+id).value,emoji:$('eEmoji-'+id).value.trim(),price:+$('ePrice-'+id).value,old:+$('eOld-'+id).value||0,stock:+$('eStock-'+id).value||0,options:$('eOptions-'+id).value.trim(),description:$('eDesc-'+id).value.trim(),img,images})}
 function changePrice(id){patchProduct(id,{price:+$('price-'+id).value})}
 function changeDiscount(id){patchProduct(id,{old:+$('old-'+id).value||0})}
 async function delProduct(id){if(!confirm('تحذف المنتج ده؟'))return;await api('/rest/v1/products?id=eq.'+id,{method:'DELETE'});toast('اتحذف');loadProducts()}
