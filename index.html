@@ -222,9 +222,10 @@ const seedProducts=[
 let db;
 try{db=JSON.parse(localStorage.getItem('shadi_store_db')||'null')}catch(e){db=null}
 if(!db||!Array.isArray(db.products)){
- db={products:seedProducts,orders:[],settings:{store:'متجر شادي',whatsapp:'',password:'1234',zones:'داخل المدينة|40\nالمناطق القريبة|60\nمحافظة أخرى|90',freeOver:1500}};
+ db={products:[],orders:[],settings:{store:'متجر شادي',whatsapp:'',password:'1234',zones:'داخل المدينة|40\nالمناطق القريبة|60\nمحافظة أخرى|90',freeOver:1500}};
  saveDB();
 }
+db.products=[];
 function saveDB(){localStorage.setItem('shadi_store_db',JSON.stringify(db))}
 function saveCart(){localStorage.setItem('shadi_store_cart',JSON.stringify(cart));updateCartCount()}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
