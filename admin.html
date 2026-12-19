@@ -85,8 +85,8 @@ async function loadHome(){let pr=[],or=[],rv=[];try{[pr,or,rv]=await Promise.all
 const sales=or.filter(o=>o.status!=='ملغي').reduce((a,o)=>a+(+o.total||0),0);
 const row=(icon,label,fn)=>`<div onclick="${fn}" style="display:flex;justify-content:space-between;align-items:center;padding:13px 6px;border-bottom:1px solid #f0f0f0;cursor:pointer;background:#fff"><span style="font-size:20px">‹</span><span style="font-size:15px">${label} <span style="font-size:19px;margin-right:10px">${icon}</span></span></div>`;
 $('body').innerHTML=`<div style="background:#fff;border-radius:18px;padding:8px 18px 90px">
-<div style="background:#f1f1f2;border-radius:999px;padding:11px 18px;display:flex;justify-content:space-between;color:#555;font-size:18px">🔍 <span>البحث في Élan Fashion</span></div>
-<div style="text-align:right;padding:16px 4px 4px"><div style="font-size:20px;font-weight:900">أهلًا شادي</div><div style="color:#d9a400;font-size:17px">shadyshhata2003@gmail.com</div></div>
+<div style="color:#999;font-size:12px;font-weight:400;text-align:left;direction:ltr">shadyshhata2003@gmail.com</div><div style="background:#f1f1f2;border-radius:999px;padding:11px 18px;display:flex;justify-content:space-between;color:#555;font-size:18px">🔍 <span>البحث في Élan Fashion</span></div>
+<div style="text-align:right;padding:16px 4px 4px"><div style="font-size:20px;font-weight:900">أهلًا شادي</div></div>
 <div style="text-align:right;color:#2f6fd0;font-size:16px;padding:12px 4px;border-bottom:1px solid #eee">💳 إجمالي مبيعاتك: <b>${sales.toFixed(2)} جنيه</b></div>
 ${row('ⓘ','المساعدة والدعم','')}
 <div style="background:#f6f6f6;color:#888;text-align:right;padding:10px 6px;margin:14px -18px 0">حسابي</div>
