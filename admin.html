@@ -105,7 +105,7 @@ ${row('🚪','تسجيل الخروج','logout()')}
 async function loadReviews(){let rv=[];try{rv=await api('/rest/v1/reviews?select=*,products(name)&order=created_at.desc')}catch(e){}
 $('body').innerHTML=`<div class="card"><h2>⭐ التقييمات والمراجعات (${rv.length})</h2>${rv.length?rv.map(r=>`<div class="item"><b>${esc(r.name||'زبون')}</b> <span style="color:#d9a400">${'★'.repeat(r.stars)}</span><div class="mut">${esc(r.products?.name||'منتج')}</div><div>${esc(r.comment||'')}</div><button class="btn red" onclick="delReview('${r.id}')">احذف التعليق</button></div>`).join(''):'<p class="mut">لسه مفيش تقييمات من الزباين.</p>'}</div>`}
 async function delReview(id){if(!confirm('تحذف التعليق ده؟'))return;await api('/rest/v1/reviews?id=eq.'+id,{method:'DELETE'});loadReviews()}
-async function loadProducts(){await getCats();products=await api('/rest/v1/products?select=*&order=created_at.desc');
+async function loadProducts(){await getCats();products=await api('/rest/v1/products?select=*&order=created_at.desc');let soldMap={};try{const ords=await api('/rest/v1/orders?select=items,status');ords.filter(o=>o.status!=='ملغي').forEach(o=>(o.items||[]).forEach(x=>soldMap[x.id]=(soldMap[x.id]||0)+(+x.qty||0)))}catch(e){} window._sold=soldMap;
 $('body').innerHTML=`<div class="card"><h2>➕ إضافة منتج</h2>
 <label>اسم المنتج</label><input id="pName" placeholder="مثال: تيشيرت أسود">
 <div class="two"><div><label>القسم</label><select id="pCat">${cats.map(c=>`<option>${esc(c.name)}</option>`).join('')}</select></div>
@@ -118,7 +118,7 @@ $('body').innerHTML=`<div class="card"><h2>➕ إضافة منتج</h2>
 <label>صور المنتج من موبايلك (تقدر تختار كذا صورة)</label><input id="pFile" type="file" accept="image/*" multiple>
 <label>أو رابط صورة</label><input id="pImg" placeholder="https://...">
 <button class="btn" style="width:100%" onclick="addProduct()">نزّل المنتج على المتجر ✅</button></div>
-<div class="card"><h2>منتجاتي (${products.length})</h2>${products.length?products.map(p=>`<div class="item"><b>${esc(p.emoji||'🛍️')} ${esc(p.name)}</b> <span class="mut">(${esc(p.cat)})</span><div class="price">${p.price} ج.م ${p.old>p.price?'<s class="mut">'+p.old+'</s>':''}</div><div class="mut">الكمية: ${p.stock} • ${esc(p.options||'')}</div>
+<div class="card"><h2>منتجاتي (${products.length})</h2>${products.length?products.map(p=>`<div class="item"><b>${esc(p.emoji||'🛍️')} ${esc(p.name)}</b> <span class="mut">(${esc(p.cat)})</span><div class="price">${p.price} ج.م ${p.old>p.price?'<s class="mut">'+p.old+'</s>':''}</div><div class="mut">المتبقي: ${p.stock} • اتطلب منها: ${(window._sold||{})[p.id]||0} • ${esc(p.options||'')}</div>${p.stock<=0?'<div style="color:#e11d48;font-weight:900">🔴 خلصانة — غير متوفر</div>':p.stock<=5?'<div style="color:#d97706;font-weight:900">⚠️ قربت تخلص، باقي '+p.stock+' بس</div>':''}
 <div class="row" style="margin-top:8px"><input id="price-${p.id}" type="number" value="${p.price}" style="width:110px;margin:0"><button class="btn gray" onclick="changePrice('${p.id}')">غير السعر</button>
 <input id="old-${p.id}" type="number" value="${p.old||''}" placeholder="قبل الخصم" style="width:120px;margin:0"><button class="btn gray" onclick="changeDiscount('${p.id}')">اعمل خصم</button>
 <button class="btn" onclick="document.getElementById('edit-${p.id}').style.display=document.getElementById('edit-${p.id}').style.display==='none'?'block':'none'">✏️ تعديل كامل</button>
