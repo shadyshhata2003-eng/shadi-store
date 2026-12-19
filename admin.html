@@ -83,21 +83,29 @@ function tab(name,btn){document.querySelectorAll('.tab').forEach(x=>x.classList.
 async function getCats(){cats=await api('/rest/v1/categories?select=*&order=created_at');return cats}
 async function loadHome(){let pr=[],or=[],rv=[];try{[pr,or,rv]=await Promise.all([api('/rest/v1/products?select=id,stock'),api('/rest/v1/orders?select=id,total,status'),api('/rest/v1/reviews?select=id,stars')])}catch(e){}
 const sales=or.filter(o=>o.status!=='ملغي').reduce((a,o)=>a+(+o.total||0),0);
-const row=(icon,label,fn)=>`<div class="item row" style="justify-content:space-between;cursor:pointer" onclick="${fn}"><b>${icon} ${label}</b><span>‹</span></div>`;
-$('body').innerHTML=`<div class="card"><h2>أهلًا شادي 👋</h2><p class="mut">shadyshhata2003@gmail.com</p>
-<div class="two"><div class="item"><b>📦 المنتجات</b><div class="price">${pr.length}</div></div><div class="item"><b>🛒 الطلبات</b><div class="price">${or.length}</div></div>
-<div class="item"><b>💰 إجمالي المبيعات</b><div class="price">${sales} ج.م</div></div><div class="item"><b>⭐ التقييمات</b><div class="price">${rv.length}</div></div></div>
-<p class="mut">⚠️ منتجات قربت تخلص (5 أو أقل): ${pr.filter(x=>x.stock<=5).length}</p></div>
-<div class="card"><h3>حسابي وخدماتي</h3>
-${row('🛒','الطلبات',"tab('orders',document.querySelectorAll('.tab')[3])")}
-${row('📦','المنتجات وإضافة منتج',"tab('products',document.querySelectorAll('.tab')[1])")}
+const row=(icon,label,fn)=>`<div onclick="${fn}" style="display:flex;justify-content:space-between;align-items:center;padding:20px 6px;border-bottom:1px solid #f0f0f0;cursor:pointer;background:#fff"><span style="font-size:20px">‹</span><span style="font-size:18px">${label} <span style="font-size:24px;margin-right:14px">${icon}</span></span></div>`;
+$('body').innerHTML=`<div style="background:#fff;border-radius:18px;padding:8px 18px 90px">
+<div style="background:#f1f1f2;border-radius:999px;padding:16px 22px;display:flex;justify-content:space-between;color:#555;font-size:18px">🔍 <span>البحث في Élan Fashion</span></div>
+<div style="text-align:right;padding:26px 4px 6px"><div style="font-size:26px;font-weight:900">أهلًا شادي</div><div style="color:#d9a400;font-size:17px">shadyshhata2003@gmail.com</div></div>
+<div style="text-align:right;color:#2f6fd0;font-size:19px;padding:18px 4px;border-bottom:1px solid #eee">💳 إجمالي مبيعاتك: <b>${sales.toFixed(2)} جنيه</b></div>
+${row('ⓘ','المساعدة والدعم','')}
+<div style="background:#f6f6f6;color:#888;text-align:right;padding:10px 6px;margin:14px -18px 0">حسابي</div>
+${row('📦','الطلبات ('+or.length+')',"tab('orders',document.querySelectorAll('.tab')[3])")}
+${row('👕','المنتجات ('+pr.length+')',"tab('products',document.querySelectorAll('.tab')[1])")}
 ${row('🗂️','الأقسام',"tab('cats',document.querySelectorAll('.tab')[2])")}
-${row('⭐','التقييمات والمراجعات',"tab('reviews',document.querySelectorAll('.tab')[4])")}
-${row('🎟️','قسائم الشراء: WELCOME10 خصم 10% • VIP15 خصم 15%',"tab('settings',document.querySelectorAll('.tab')[5])")}
-${row('💳','إعدادات الدفع وفودافون كاش',"tab('settings',document.querySelectorAll('.tab')[5])")}
-${row('🛍️','فتح صفحة الزباين',"window.open('https://is.gd/elanshop','_blank')")}
-${row('ℹ️','المساعدة والدعم: كلمني في أي وقت أظبطلك أي حاجة',"")}
-</div>`}
+${row('💬','التقييمات والمراجعات ('+rv.length+')',"tab('reviews',document.querySelectorAll('.tab')[4])")}
+${row('🎟️','قسائم الشراء',"tab('settings',document.querySelectorAll('.tab')[5])")}
+${row('⚠️','منتجات قربت تخلص ('+pr.filter(x=>x.stock<=5).length+')',"tab('products',document.querySelectorAll('.tab')[1])")}
+${row('🛍️','صفحة الزباين',"window.open('https://is.gd/elanshop','_blank')")}
+<div style="background:#f6f6f6;color:#888;text-align:right;padding:10px 6px;margin:14px -18px 0">الإعدادات</div>
+${row('💳','إعدادات الدفع',"tab('settings',document.querySelectorAll('.tab')[5])")}
+</div>
+<nav style="position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #eee;display:flex;justify-content:space-around;padding:10px 4px calc(10px + env(safe-area-inset-bottom));z-index:50;text-align:center;font-size:14px">
+<span onclick="tab('home',document.querySelectorAll('.tab')[0])" style="color:#d9a400;cursor:pointer">👤<br>الحساب</span>
+<span onclick="tab('reviews',document.querySelectorAll('.tab')[4])" style="cursor:pointer">⭐<br>التقييمات</span>
+<span onclick="tab('orders',document.querySelectorAll('.tab')[3])" style="cursor:pointer">🛒<br>الطلبات</span>
+<span onclick="tab('cats',document.querySelectorAll('.tab')[2])" style="cursor:pointer">▦<br>الفئات</span>
+<span onclick="tab('products',document.querySelectorAll('.tab')[1])" style="cursor:pointer">🏠<br>الرئيسية</span></nav>`}
 async function loadReviews(){let rv=[];try{rv=await api('/rest/v1/reviews?select=*,products(name)&order=created_at.desc')}catch(e){}
 $('body').innerHTML=`<div class="card"><h2>⭐ التقييمات والمراجعات (${rv.length})</h2>${rv.length?rv.map(r=>`<div class="item"><b>${esc(r.name||'زبون')}</b> <span style="color:#d9a400">${'★'.repeat(r.stars)}</span><div class="mut">${esc(r.products?.name||'منتج')}</div><div>${esc(r.comment||'')}</div><button class="btn red" onclick="delReview('${r.id}')">احذف التعليق</button></div>`).join(''):'<p class="mut">لسه مفيش تقييمات من الزباين.</p>'}</div>`}
 async function delReview(id){if(!confirm('تحذف التعليق ده؟'))return;await api('/rest/v1/reviews?id=eq.'+id,{method:'DELETE'});loadReviews()}
