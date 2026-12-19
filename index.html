@@ -29,7 +29,7 @@ main{max-width:1180px;margin:auto;padding:24px 16px 70px}
 .pic{height:190px;position:relative;display:grid;place-items:center;font-size:74px;color:#fff;overflow:hidden}.pic img{width:100%;height:100%;object-fit:cover;display:block}
 .tag{position:absolute;top:10px;inset-inline-start:10px;background:#fff;color:var(--ink);padding:4px 9px;border-radius:99px;font-size:12px;font-weight:900}.off{position:absolute;top:10px;inset-inline-end:10px;background:var(--bad);color:#fff;padding:4px 9px;border-radius:99px;font-size:12px;font-weight:900}
 .body{padding:14px;display:flex;flex-direction:column;gap:7px;flex:1}.body h3{margin:0;font-size:17px}.desc{color:var(--mut);font-size:13.5px;min-height:42px}
-.price{display:flex;align-items:center;gap:8px;margin-top:auto}.price b{font-size:20px;color:var(--brand)}.price s{color:#a39aab}.stock{font-size:12.5px;font-weight:800;color:var(--ok)}.stock.low{color:#d97706}.stock.out{color:var(--bad)}
+.price{display:flex;align-items:center;gap:8px;margin-top:auto}.price b{font-size:20px;color:var(--brand)}.price s{color:#a39aab}.stock{font-size:12.5px;font-weight:800;color:var(--ok)}.stock.low{color:#d97706}.stock.out{color:#e11d48;font-size:17px;font-weight:900}
 .qtyrow{display:flex;gap:7px}.qtyrow .btn{flex:1}.qty{width:58px;text-align:center;border:1px solid var(--line);border-radius:12px;font-family:inherit;font-weight:800}
 .empty{background:#fff;border:1px dashed #cfc4b8;border-radius:20px;padding:42px 18px;text-align:center;color:var(--mut)}
 .features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:34px}.feature{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}.feature b{display:block;font-size:17px;margin-bottom:4px}.feature span{color:var(--mut)}
@@ -241,7 +241,7 @@ function renderProducts(){
  $('products').innerHTML=list.length?list.map(p=>`<article class="card">${productPic(p)}<button class="wish" onclick="toggleWish('${p.id}')" title="المفضلة">${wishlist.includes(p.id)?'❤️':'🤍'}</button><div class="body">
   <h3>${esc(p.name)}</h3><div class="desc">${esc(p.desc)}</div>
   ${p.options?`<select class="sel" id="opt-${p.id}">${p.options.split(',').map(o=>`<option>${esc(o.trim())}</option>`).join('')}</select>`:''}
-  <div class="stock ${p.stock<=0?'out':p.stock<=5?'low':''}">${p.stock<=0?'نفدت الكمية':p.stock<=5?'باقي '+p.stock+' بس':'متوفر'}</div>
+  <div class="stock ${p.stock<=0?'out':p.stock<=5?'low':''}">${p.stock<=0?'غير متوفر':p.stock<=5?'باقي '+p.stock+' بس':'متوفر'}</div>
   <div class="price"><b>${money(p.price)}</b>${p.old>p.price?`<s>${money(p.old)}</s>`:''}</div>
   <button class="btn gray quick" onclick="quickView('${p.id}')">عرض سريع 👁️</button><div class="qtyrow"><input class="qty" id="qty-${p.id}" type="number" min="1" max="${Math.max(p.stock,1)}" value="1"><button class="btn" ${p.stock<=0?'disabled':''} onclick="addCart('${p.id}')">ضيف للسلة</button></div>
  </div></article>`).join(''):'<div class="empty" style="grid-column:1/-1">مفيش منتجات هنا دلوقتي.</div>';
@@ -312,7 +312,7 @@ async function quickView(id){const p=db.products.find(x=>x.id===id);if(!p)return
 openModal(`<div><div id="galMain">${imgs.length?`<img src="${esc(imgs[0])}" style="width:100%;max-height:420px;object-fit:cover;border-radius:16px">`:productPic(p)}</div>
 <div style="display:flex;gap:8px;margin:10px 0;overflow:auto">${imgs.map(s=>`<img src="${esc(s)}" onclick="document.querySelector('#galMain img').src=this.src" style="width:74px;height:74px;object-fit:cover;border-radius:12px;border:2px solid #d9b45b;cursor:pointer">`).join('')}</div>
 <h2>${esc(p.name)}</h2><div class="price"><b>${money(p.price)}</b> ${p.old>p.price?`<s>${money(p.old)}</s> <span style="color:#c0392b">-${Math.round((1-p.price/p.old)*100)}%</span>`:''}</div>
-<p class="mut">${p.stock>0&&p.stock<=5?'⚠️ باقي عدد قليل: '+p.stock:'المتوفر: '+p.stock}</p>
+<p class="mut">${p.stock<=0?'<span style="color:#e11d48;font-weight:900;font-size:19px">غير متوفر</span>':p.stock<=5?'⚠️ باقي عدد قليل: '+p.stock:'متوفر: '+p.stock}</p>
 <p><b>القسم:</b> ${esc(p.cat)} • <b>المقاسات/الألوان:</b> ${esc(p.options||'—')}</p>
 <h3>تفاصيل المنتج</h3><p style="white-space:pre-wrap">${esc(p.desc||'')}</p>
 <button class="btn" style="width:100%;margin-top:10px" onclick="closeModal();addCart('${p.id}')">الإضافة إلى عربة التسوق 🛒</button>
