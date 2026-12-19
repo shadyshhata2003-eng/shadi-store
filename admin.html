@@ -151,7 +151,7 @@ async function loadCats(){await getCats();$('body').innerHTML=`<div class="card"
 ${cats.map(c=>`<div class="item row" style="justify-content:space-between"><b>${esc(c.name)}</b><button class="btn red" onclick="delCat('${c.id}')">احذف القسم</button></div>`).join('')}</div>`}
 async function addCat(){const name=$('newCat').value.trim();if(!name)return;await api('/rest/v1/categories',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({name})});toast('اتضاف القسم ✅');loadCats()}
 async function delCat(id){if(!confirm('تحذف القسم ده؟'))return;await api('/rest/v1/categories?id=eq.'+id,{method:'DELETE'});loadCats()}
-async function loadOrders(){const orders=await api('/rest/v1/orders?select=*&order=created_at.desc');
+async function loadOrders(){const orders=await api('/rest/v1/orders?select=*&order=created_at.desc');orders.forEach(o=>{if(!o.status||o.status==='جديد')o.status='استلمت الطلب'});
 $('body').innerHTML=`<div class="card"><h2>الطلبات (${orders.length})</h2>${orders.length?orders.map(o=>`<div class="item"><b>${esc(o.code||'طلب')}</b> — ${esc(o.name)}<div>${esc(o.phone)} • ${esc(o.zone||'')} • ${esc(o.address||'')}</div><div>${(o.items||[]).map(x=>esc(x.name)+' × '+x.qty).join('، ')}</div><div class="price">${o.total} ج.م</div>${o.payment_proof?`<div><b>📸 اسكرين الدفع:</b><br><a href="${o.payment_proof}" target="_blank"><img src="${o.payment_proof}" style="max-width:220px;border-radius:12px;margin-top:6px"></a></div>`:o.pay==='فودافون كاش'?'<div class="mut">⚠️ فودافون كاش من غير اسكرين دفع</div>':''}<div class="mut">${esc(o.pay||'')} • الحالة: ${esc(o.status||'جديد')}</div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">${['استلمت الطلب','الطلب بيتجهز','الطلب خرج للتوصيل','تم التوصيل'].map(s=>`<button class="btn ${s===o.status?'':'gray'}" style="flex:1;padding:9px 4px;font-size:13px" onclick="setStep('${o.id}','${s}')">${s}</button>`).join('')}</div>
 <div class="row"><select id="st-${o.id}" style="width:170px;margin:0">${['استلمت الطلب','الطلب بيتجهز','الطلب خرج للتوصيل','تم التوصيل','ملغي'].map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select><button class="btn gray" onclick="setStatus('${o.id}')">غير الحالة</button>
@@ -182,7 +182,7 @@ async function installApp(){if(deferredInstall){deferredInstall.prompt();await d
 <span onclick="tab('reviews',document.querySelectorAll('.tab')[4])" style="cursor:pointer">⭐<br>التقييمات</span>
 <span onclick="tab('home',document.querySelectorAll('.tab')[0])" style="cursor:pointer">👤<br>الحساب</span></nav><script>
 let lastOrderCount=null;
-async function checkOrders(){if(!token)return;try{const o=await api('/rest/v1/orders?select=id,status&order=created_at.desc');const nw=o.filter(x=>(x.status||'جديد')==='جديد').length;const b=document.getElementById('orderBadge');if(b)b.textContent=nw?nw:'';
+async function checkOrders(){if(!token)return;try{const o=await api('/rest/v1/orders?select=id,status&order=created_at.desc');const nw=o.filter(x=>['جديد','استلمت الطلب'].includes(x.status||'جديد')).length;const b=document.getElementById('orderBadge');if(b)b.textContent=nw?nw:'';
 if(lastOrderCount!==null&&o.length>lastOrderCount){const msg='طلب جديد وصل للمتجر 🛒';toast(msg);if(navigator.vibrate)navigator.vibrate([200,100,200]);if('Notification' in window&&Notification.permission==='granted')new Notification('Élan Fashion',{body:msg})}
 lastOrderCount=o.length}catch(e){}}
 if(token){document.getElementById('bottomNav').style.display='flex'}setInterval(checkOrders,20000);
